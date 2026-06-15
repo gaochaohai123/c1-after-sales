@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover, maximum-scale=1.0, minimum-scale=1.0, shrink-to-fit=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f172a">
+  <title>C-1售后登记系统 | 智能工单管理</title>
+
+  <!-- PWA Manifest 链接 -->
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22C-1%E5%90%8E%E5%8D%96%E4%B8%AD%E6%9E%A2%22%2C%22short_name%22%3A%22C-1%E5%90%8E%E5%8D%96%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%253Crect%20width%3D'100'%20height%3D'100'%20rx%3D'20'%20fill%3D'%230f172a'%2F%3E%253Ctext%20x%3D'50'%20y%3D'70'%20font-size%3D'60'%20text-anchor%3D'middle'%20fill%3D'%23ffffff'%3E%E2%9A%A1%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22100x100%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230f172a'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='%23ffffff'%3E⚡%3C/text%3E%3C/svg%3E">
+
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    :root {
+      --bg-dark:#0f172a; --bg-sidebar:#1e293b; --bg-main:#f1f5f9; --card-bg:#ffffff;
+      --text-light:#e2e8f0; --text-dark:#0f172a; --accent:#3b82f6; --accent-hover:#2563eb;
+      --danger:#ef4444; --success:#10b981; --warning:#f59e0b; --border:#e2e8f0;
+      --shadow-sm:0 1px 3px rgba(0,0,0,0.05); --shadow-md:0 4px 12px rgba(0,0,0,0.08);
+      --radius-lg:20px; --radius-md:12px; --safe-bottom:env(safe-area-inset-bottom,0px); --vh:1vh;
+    }
+    [data-theme="dark"] {
+      --bg-dark:#0a0f1a; --bg-sidebar:#111827; --bg-main:#0f172a; --card-bg:#1e293b;
+      --text-light:#f1f5f9; --text-dark:#e2e8f0; --border:#334155;
+      --shadow-sm:0 1px 3px rgba(0,0,0,0.3); --shadow-md:0 4px 12px rgba(0,0,0,0.4);
+    }
+    body {
+      font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,sans-serif;
+      background:var(--bg-dark); min-height:100vh; min-height:-webkit-fill-available;
+      display:flex; align-items:center; justify-content:center; color:var(--text-dark);
+      overscroll-behavior:none; transition:background 0.3s;
+    }
+
+    .toast-container { position:fixed; top:20px; right:20px; z-index:10000; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+    .toast { padding:12px 20px; border-radius:12px; color:white; font-size:0.85rem; font-weight:500; box-shadow:0 8px 24px rgba(0,0,0,0.2); animation:slideIn 0.3s ease; pointer-events:auto; max-width:360px; word-break:break-word; }
+    .toast-success{background:#10b981} .toast-error{background:#ef4444} .toast-warning{background:#f59e0b} .toast-info{background:#3b82f6}
+    @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+    @keyframes slideOut{from{transform:translateX(0);opacity:1}to{transform:translateX(100%);opacity:0}}
+
+    .home-container{text-align:center;padding:2rem;max-width:1200px;width:100%}
+    .system-title{font-size:clamp(2rem,5vw,3.2rem);font-weight:800;background:linear-gradient(135deg,#ffffff,#a5f3fc);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-0.02em;margin-bottom:0.5rem}
+    .system-subtitle{font-size:1rem;color:#cbd5e1;margin-bottom:2rem;letter-spacing:1px}
+    .home-buttons{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-bottom:2rem}
+    .enter-btn,.import-btn,.config-btn,.store-btn,.client-btn{padding:0.9rem 2rem;font-size:1rem;font-weight:600;border:none;border-radius:60px;cursor:pointer;transition:all 0.2s ease;box-shadow:var(--shadow-md);display:inline-flex;align-items:center;gap:8px;background:white;color:#1e293b}
+    .enter-btn{color:#ef4444;border:1px solid #fee2e2}.enter-btn:hover{background:#fef2f2;transform:translateY(-2px)}
+    .import-btn{color:#3b82f6;border:1px solid #dbeafe}.import-btn:hover{background:#eff6ff;transform:translateY(-2px)}
+    .config-btn{color:#8b5cf6;border:1px solid #ede9fe}.config-btn:hover{background:#f5f3ff;transform:translateY(-2px)}
+    .store-btn{color:#10b981;border:1px solid #d1fae5}.store-btn:hover{background:#ecfdf5;transform:translateY(-2px)}
+    .client-btn{color:#6366f1;border:1px solid #e0e7ff}.client-btn:hover{background:#eef2ff;transform:translateY(-2px)}
+    .features{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem}
+    .feature-item{background:rgba(255,255,255,0.05);backdrop-filter:blur(8px);border-radius:28px;padding:1rem 1.5rem;width:140px;text-align:center;border:1px solid rgba(255,255,255,0.1);transition:all 0.2s}
+    .feature-item .feature-icon{font-size:1.8rem;margin-bottom:6px}.feature-item .feature-text{font-size:0.8rem;color:#cbd5e1}
+
+    .app-container{display:none;width:100%;height:100vh;height:calc(var(--vh,1vh)*100);height:100dvh;background:var(--bg-main);overflow:hidden}
+    .app-container.active{display:flex;flex-direction:row}.home-container.hidden{display:none}
+    .mobile-menu-btn{display:none;position:fixed;top:12px;left:12px;z-index:200;background:#1e293b;color:white;border:none;width:44px;height:44px;border-radius:50%;font-size:1.2rem;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);align-items:center;justify-content:center}
+
+    .sidebar{width:380px;background:var(--bg-sidebar);color:var(--text-light);display:flex;flex-direction:column;height:100vh;height:calc(var(--vh,1vh)*100);height:100dvh;border-right:1px solid #334155;flex-shrink:0;transition:transform 0.3s ease,background 0.3s;z-index:100;position:relative}
+    .sidebar-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:99;cursor:pointer}
+    .sidebar-header{padding:1rem 1.2rem;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+    .sidebar-header h2{font-size:1.1rem;font-weight:600}
+    .back-btn{background:#334155;border:none;color:white;padding:0.3rem 0.8rem;border-radius:40px;font-size:0.75rem;cursor:pointer}
+    .search-row{padding:0.5rem 1rem;display:flex;gap:6px;flex-shrink:0}
+    .search-input{flex:1;padding:0.5rem 0.8rem;border:none;border-radius:40px;background:#0f172a;color:white;font-size:0.8rem;outline:none}
+    .search-input:focus{box-shadow:0 0 0 2px #3b82f6}.search-input::placeholder{color:#64748b}
+    .search-clear{background:#334155;border:none;color:white;border-radius:40px;padding:0 10px;cursor:pointer;font-size:0.8rem}
+    .toolbar-row{padding:0.4rem 1rem;display:flex;gap:6px;align-items:center;flex-shrink:0;border-bottom:1px solid #334155;flex-wrap:wrap}
+    .toolbar-row input[type="date"]{background:#0f172a;border:none;padding:4px 6px;border-radius:16px;color:white;font-size:0.65rem;flex:1;min-width:80px}
+    .toolbar-row .date-sep{color:#94a3b8;font-size:0.6rem;flex-shrink:0}
+    .toolbar-row button{background:#334155;border:none;padding:4px 8px;border-radius:16px;color:white;cursor:pointer;font-size:0.65rem;white-space:nowrap}
+    .toolbar-row label{font-size:0.65rem;color:#cbd5e1;cursor:pointer;display:flex;align-items:center;gap:3px;white-space:nowrap}
+
+    .list-container{flex:1;overflow-y:auto;padding:0.6rem;padding-bottom:70px;-webkit-overflow-scrolling:touch}
+    .list-container::-webkit-scrollbar{width:4px}.list-container::-webkit-scrollbar-thumb{background:#475569;border-radius:4px}
+
+    .group-header{padding:7px 10px;border-radius:10px;cursor:pointer;display:flex;justify-content:space-between;font-weight:500;font-size:0.8rem;transition:0.2s;margin-bottom:3px;user-select:none}
+    .client-header{background:#1e293b; font-size:0.95rem; font-weight:700;}
+    .store-header{background:#2d3a4e}.year-header{background:#1e2a3a;margin-left:12px}.month-header{background:#111827;margin-left:24px}
+    .group-header:hover{background:#3b4a62}.group-header .arrow{transition:transform 0.2s;font-size:0.6rem}
+    .group-header.collapsed .arrow{transform:rotate(-90deg)}.group-body{margin-left:6px}
+
+    .project-item{background:#1e293b;margin:4px 0 4px 18px;padding:8px 10px;border-radius:10px;cursor:pointer;transition:0.15s;border-left:4px solid transparent;position:relative}
+    .project-item:hover{background:#273549}
+    .project-item.active{border-left-color:var(--accent);background:#2d3a5e}
+    .project-item.status-green{background:#d1fae5; border-left-color:#10b981; color:#1e293b}
+    .project-item.status-yellow{background:#fef3c7; border-left-color:#f59e0b; color:#1e293b}
+    .project-item.status-red{background:#fee2e2; border-left-color:#ef4444; color:#1e293b}
+    [data-theme="dark"] .project-item.status-green{background:rgba(16,185,129,0.15); color:#e2e8f0}
+    [data-theme="dark"] .project-item.status-yellow{background:rgba(245,158,11,0.15); color:#e2e8f0}
+    [data-theme="dark"] .project-item.status-red{background:rgba(239,68,68,0.15); color:#e2e8f0}
+    .project-item .top-row{display:flex;justify-content:space-between;align-items:center}
+    .badge{background:#334155;padding:1px 6px;border-radius:12px;font-size:0.6rem;white-space:nowrap;color:#e2e8f0}
+    .badge-urgent{background:#ef4444;color:white}.badge-asset{background:#059669;color:white;margin-left:3px}
+    .progress-bar{height:3px;background:#0f172a;border-radius:3px;margin-top:4px;overflow:hidden}
+    .progress-fill{height:100%;border-radius:3px;background:#3b82f6;transition:width 0.3s ease}
+    .del-btn{background:transparent;border:none;cursor:pointer;font-size:0.8rem;padding:2px 5px;border-radius:4px;opacity:0.5;color:inherit}
+    .del-btn:hover{opacity:1;background:rgba(239,68,68,0.3)}
+
+    .add-panel{position:absolute;bottom:0;left:0;right:0;background:var(--bg-sidebar);border-top:1px solid #334155;padding:8px;padding-bottom:calc(8px + var(--safe-bottom));display:flex;gap:6px;z-index:10}
+    .add-panel button{border:none;border-radius:40px;padding:9px;cursor:pointer;font-weight:500;color:white;font-size:0.8rem;flex:1}
+    .shortcut-hint{font-size:0.6rem;color:#94a3b8;text-align:center;padding:4px;border-top:1px solid #334155;flex-shrink:0;background:var(--bg-sidebar)}
+
+    .main{flex:1;display:flex;flex-direction:column;background:var(--bg-main);overflow:hidden;padding:1rem}
+    .main-header{background:var(--card-bg);border-radius:24px;padding:0.8rem 1.2rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;box-shadow:var(--shadow-sm);margin-bottom:0.8rem;transition:background 0.3s}
+    .main-header h1{font-size:1rem;font-weight:600}.header-buttons{display:flex;gap:5px;flex-wrap:wrap}
+    .btn{
+      padding:0.4rem 0.8rem; border-radius:40px; border:none; font-weight:500; font-size:0.7rem;
+      cursor:pointer; transition:0.2s; background:#f1f5f9; color:#1e293b; white-space:nowrap;
+      min-height:32px; min-width:40px; display:inline-flex; align-items:center; justify-content:center;
+    }
+    .btn:hover{background:#e2e8f0}.btn:active{transform:scale(0.97)}.btn.active{background:#10b981;color:white}
+    .btn-sync{background:#8b5cf6;color:white}.btn-theme{background:#f59e0b;color:white}
+    [data-theme="dark"] .btn{background:#334155;color:#e2e8f0}
+    [data-theme="dark"] .btn:hover{background:#475569}
+    .status-btn{color:#1e293b !important}
+
+    .content{flex:1;background:var(--card-bg);border-radius:24px;box-shadow:var(--shadow-sm);overflow-y:auto;padding:1.5rem;transition:background 0.3s}
+    .content::-webkit-scrollbar{width:6px}.content::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
+
+    .detail-card{background:var(--card-bg);border-radius:20px;padding:1.2rem}
+    .info-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px;font-size:0.85rem;background:var(--bg-main);padding:0.8rem;border-radius:16px}
+    .info-row span{background:var(--card-bg);padding:5px 12px;border-radius:20px;border:1px solid var(--border);font-size:0.8rem;color:var(--text-dark)}
+    .highlight-info{font-weight:700;font-size:1.25rem;background:#fef3c7;padding:10px 18px;border-radius:16px;color:#92400e}
+    .status-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
+    .status-btn{padding:7px 16px;border-radius:40px;border:1px solid #cbd5e1;background:white;cursor:pointer;font-weight:500;font-size:0.8rem;min-height:36px;color:#1e293b}
+    .status-btn.arranged,.status-btn.completed{background:var(--accent);color:white;border-color:var(--accent)}
+    .edit-btn{background:#f59e0b;color:white;border:none;padding:7px 16px;border-radius:40px;cursor:pointer;font-size:0.8rem;min-height:36px}
+    .duplicate-btn{background:#8b5cf6;color:white;border:none;padding:7px 16px;border-radius:40px;cursor:pointer;font-size:0.8rem;min-height:36px}
+
+    .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);justify-content:center;align-items:center;z-index:1000}
+    .modal.active{display:flex}
+    .modal-content{background:var(--card-bg);border-radius:28px;width:90%;max-width:700px;max-height:85vh;overflow-y:auto;padding:1.5rem;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);animation:modalIn 0.3s ease}
+    @keyframes modalIn{from{opacity:0;transform:scale(0.95) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+    .modal-content h3{margin-bottom:1rem;font-size:1.1rem;color:var(--text-dark)}
+
+    input,select,textarea{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:16px;margin-bottom:10px;font-size:0.9rem;font-family:inherit;outline:none;background:var(--card-bg);color:var(--text-dark)}
+    input:focus,select:focus,textarea:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,0.1)}
+    label{font-size:0.75rem;font-weight:500;color:#64748b;margin-bottom:3px;display:block}
+    [data-theme="dark"] label{color:#94a3b8}
+    .required::after{content:' *';color:#ef4444}
+    .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+    .cancel-btn{background:#e2e8f0;border:none;padding:10px 20px;border-radius:40px;cursor:pointer;font-weight:500;color:#1e293b}
+    .confirm-btn{background:#10b981;color:white;border:none;padding:10px 24px;border-radius:40px;cursor:pointer;font-weight:500}
+    .confirm-btn:hover{background:#059669}.confirm-btn:disabled{background:#94a3b8;cursor:not-allowed}
+
+    .store-list-item{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:8px;cursor:pointer;transition:0.2s;display:flex;justify-content:space-between;align-items:center}
+    .store-list-item:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+    .store-list-item .store-info{flex:1}.store-list-item .store-name{font-weight:600;font-size:0.9rem;color:var(--text-dark)}
+    .store-list-item .store-meta{font-size:0.7rem;color:#64748b}
+    .category-row{display:flex;align-items:center;gap:8px;padding:8px;background:var(--bg-main);border-radius:12px;margin-bottom:6px;flex-wrap:wrap}
+    .category-name{font-weight:600;font-size:0.85rem;min-width:80px;color:var(--text-dark)}
+    .brand-tag{background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:12px;font-size:0.7rem;display:inline-flex;align-items:center;gap:4px;margin:2px}
+    .brand-tag .remove-brand{cursor:pointer;font-weight:bold}
+    .add-brand-input{width:80px;font-size:0.7rem;padding:4px 8px;border-radius:12px;border:1px dashed #cbd5e1;background:var(--card-bg);color:var(--text-dark)}
+    .copy-store-select{width:100%;padding:8px;border-radius:12px;border:1px solid var(--border);font-size:0.8rem;margin-bottom:8px;background:var(--card-bg);color:var(--text-dark)}
+
+    .dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px}
+    .dash-card{background:var(--card-bg);border-radius:20px;padding:0.8rem;text-align:center;box-shadow:var(--shadow-sm);border:1px solid var(--border);cursor:pointer;transition:0.2s}
+    .dash-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+    .dash-card .number{font-size:1.6rem;font-weight:700;color:var(--accent)}
+    .dash-card .label{font-size:0.7rem;color:#64748b;margin-top:4px}
+    [data-theme="dark"] .dash-card .label{color:#94a3b8}
+    .dash-card.urgent .number{color:#ef4444}.dash-card.success .number{color:#10b981}
+
+    .stats-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:0.75rem;color:var(--text-dark)}
+    .stats-table th,.stats-table td{border:1px solid var(--border);padding:6px;text-align:center}
+    .stats-table th{background:#f8fafc;color:var(--text-dark)}
+    .stats-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:16px}
+    .stats-card{background:#f8fafc;border-radius:20px;padding:1rem;text-align:center}
+    .stats-card .number{font-size:1.5rem;font-weight:700;color:#1e293b}
+
+    @media(max-width:768px){
+      .system-title{font-size:1.8rem}
+      .sidebar{position:fixed;left:0;top:0;width:min(320px,85vw);height:100vh;height:calc(var(--vh,1vh)*100);height:100dvh;transform:translateX(-100%);z-index:150;border-radius:0 16px 16px 0}
+      .sidebar.open{transform:translateX(0)}.sidebar-overlay.active{display:block}
+      .mobile-menu-btn{display:flex}
+      .main{padding:0.5rem}.main-header{padding:0.6rem 0.8rem;border-radius:16px}.content{padding:0.8rem;border-radius:16px}
+      .btn{padding:0.3rem 0.6rem;font-size:0.65rem;min-height:28px}
+      .home-buttons{flex-direction:column;align-items:center}
+      .enter-btn,.import-btn,.config-btn,.store-btn,.client-btn{width:80%;justify-content:center}
+      .feature-item{width:calc(50% - 0.6rem);padding:0.6rem}
+    }
+  </style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+<button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="home-container" id="homePage">
+  <div class="system-title">⚡ C-1 售后中枢</div>
+  <div class="system-subtitle">智能工单 · 云端同步 · 多客户管理</div>
+  <div class="home-buttons">
+    <button class="enter-btn" id="enterWorkBtn">📋 进入工作台</button>
+    <button class="client-btn" id="clientMgrBtn">🧑‍💼 客户管理</button>
+    <button class="store-btn" id="storeMgrBtn">🏪 店铺资产管理</button>
+    <button class="import-btn" id="quickImportBtn">📤 快速导入数据</button>
+    <button class="config-btn" id="cloudConfigBtn">☁️ 云端配置</button>
+  </div>
+  <div class="features">
+    <div class="feature-item"><div class="feature-icon">📌</div><div class="feature-text">售后建档</div></div>
+    <div class="feature-item"><div class="feature-icon">🛠️</div><div class="feature-text">维修派单</div></div>
+    <div class="feature-item"><div class="feature-icon">🏪</div><div class="feature-text">资产档案</div></div>
+    <div class="feature-item"><div class="feature-icon">☁️</div><div class="feature-text">云端同步</div></div>
+  </div>
+</div>
+
+<div class="app-container" id="appPage">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header"><h2>🔧 工单管理</h2><button class="back-btn" id="goHomeBtn">🏠 返回</button></div>
+    <div class="search-row">
+      <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索店号/品牌/维修方...">
+      <button class="search-clear" id="searchClearBtn">✕</button>
+    </div>
+    <div class="toolbar-row">
+      <input type="date" id="filterStartDate"><span class="date-sep">—</span>
+      <input type="date" id="filterEndDate"><button id="dateResetBtn">↺</button>
+      <label><input type="checkbox" id="showCompletedCheck">已完成</label>
+    </div>
+    <div class="list-container" id="listContainer"></div>
+    <div class="add-panel">
+      <button style="flex:1;background:#ef4444;color:white;" id="newProjectBtn">➕ 新建</button>
+      <button style="flex:1;background:#3b82f6;color:white;" id="batchImportBtn">📥 导入</button>
+    </div>
+    <div class="shortcut-hint">Ctrl+N 新建 · ? 帮助</div>
+  </div>
+  <div class="main">
+    <div class="main-header">
+      <h1 id="currentTitle">售后工作台</h1>
+      <div class="header-buttons">
+        <button class="btn btn-theme" id="themeToggle">🌓</button>
+        <button class="btn btn-sync" id="syncNowBtn">☁️ 同步</button>
+        <button class="btn" id="dashboardBtn">📊看板</button>
+        <button class="btn" id="overviewBtn">📋总览</button>
+        <button class="btn" id="statsBtn">📈报表</button>
+        <button class="btn" id="backupBtn">💾备份</button>
+        <button class="btn" id="reminderToggle">🔔提醒</button>
+        <button class="btn" id="exportCsvBtn">📎CSV</button>
+        <button class="btn" id="exportJsonBtn">📄JSON</button>
+        <button class="btn" id="exportExcelBtn">📊Excel</button>
+      </div>
+    </div>
+    <div class="content" id="contentArea">
+      <div class="empty-state" style="text-align:center;padding:60px;color:var(--text-dark);opacity:0.7;">✨ 选择工单或新建任务</div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗区域完整保留 -->
+<div class="modal" id="clientManagerModal"><div class="modal-content" style="max-width:600px;"><div style="display:flex;justify-content:space-between;"><h3>🧑‍💼 客户管理</h3><button class="cancel-btn" id="closeClientMgrBtn">✕</button></div><div style="max-height:50vh;overflow-y:auto;" id="clientListPanel"></div><div style="margin-top:12px;display:flex;gap:8px;"><input type="text" id="newClientName" placeholder="输入新客户名称"><button class="confirm-btn" id="addClientBtn">➕ 添加客户</button></div></div></div>
+<div class="modal" id="storeManagerModal"><div class="modal-content" style="max-width:850px;"><div style="display:flex;justify-content:space-between;"><h3>🏪 店铺资产档案管理</h3><button class="cancel-btn" id="closeStoreMgrBtn">✕</button></div><div style="display:grid;grid-template-columns:240px 1fr;gap:16px;"><div style="border-right:1px solid var(--border);padding-right:12px;max-height:55vh;overflow-y:auto;" id="storeListPanel"><div style="font-size:0.7rem;">选择店铺编辑</div><div id="storeListForEdit"></div><button class="confirm-btn" style="width:100%;background:#3b82f6;font-size:0.75rem;margin-top:10px;" id="addNewStoreBtn">➕ 手动添加店铺</button></div><div id="storeDetailPanel" style="max-height:55vh;overflow-y:auto;"><div style="color:#64748b;">👈 请先选择左侧店铺</div></div></div></div></div>
+<div class="modal" id="renameStoreModal"><div class="modal-content" style="max-width:450px;"><h3>✏️ 重命名店铺</h3><p style="font-size:0.8rem;color:#64748b;">修改后可选是否同步更新历史工单。</p><label>店铺名称</label><input type="text" id="renameStoreName"><label><input type="checkbox" id="renameSyncProjects" checked> 同步更新所有工单</label><div class="modal-actions"><button class="cancel-btn" id="cancelRenameBtn">取消</button><button class="confirm-btn" id="confirmRenameBtn">确认</button></div></div></div>
+<div class="modal" id="aftersalesModal"><div class="modal-content"><h3 id="modalTitle">📝 新建售后工单</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label class="required">客户</label><select id="asCustomerId"><option value="">-- 选择客户 --</option></select></div><div><label class="required">店号</label><input type="text" id="asStoreId" list="storeIdList" autocomplete="off"><datalist id="storeIdList"></datalist></div><div><label class="required">店铺名</label><input type="text" id="asName"></div><div><label class="required">报修日</label><input type="date" id="asDate"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label>报修方式</label><select id="asMethod"><option>微信</option><option>电话</option><option>邮件</option><option>现场</option></select></div></div><div style="background:#f0fdf4;border-radius:16px;padding:12px;margin:10px 0;"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div><label>维修大类</label><select id="asAssetCategory"><option value="">请先选择店铺</option></select></div><div><label>品牌</label><select id="asAssetBrand"><option value="">请先选择大类</option></select></div><div><label>维修方（自动填充）</label><input type="text" id="asAssetResponsible"></div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label class="required">报修人</label><input type="text" id="asReporter"></div><div><label class="required">分类</label><select id="asRepairType"></select></div><div><label class="required">品牌</label><input type="text" id="asBrand"></div><div><label>优先等级</label><select id="asPriority"><option>普通</option><option>紧急</option></select></div></div><label class="required">维修内容</label><input type="text" id="asDesc"><label>维修过程</label><textarea id="asProgress" rows="2"></textarea><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label>费用</label><select id="asCost"><option>有偿</option><option>无偿</option></select></div><div><label class="required">维修方</label><input type="text" id="asPerson" list="personList"></div></div><datalist id="personList"></datalist><div class="modal-actions"><button class="cancel-btn" id="cancelASBtn">取消</button><button class="confirm-btn" id="saveASBtn">💾 保存</button></div></div></div>
+<div class="modal" id="importModal"><div class="modal-content"><h3>📂 批量导入</h3><p style="font-size:0.8rem;">粘贴文本或上传 CSV / Excel 文件</p><textarea id="pasteData" rows="6" placeholder="粘贴从Excel复制的内容（客户,店号,店铺名,日期...）" style="font-family:monospace;font-size:0.8rem;"></textarea><div style="margin:8px 0;"><label>📁 上传文件</label><input type="file" id="csvFileInput" accept=".csv,.xlsx,.xls"></div><div id="importPreview" style="max-height:150px;overflow-y:auto;"></div><div id="importCount"></div><div class="modal-actions"><button class="cancel-btn" id="cancelImportBtn">取消</button><button class="confirm-btn" id="confirmImportBtn" disabled>确认导入</button></div></div></div>
+<div class="modal" id="backupModal"><div class="modal-content"><h3>💾 数据保险箱</h3><p>共 <strong id="backupCount">0</strong> 条</p><button id="downloadBackupBtn" style="background:#3b82f6;color:white;border:none;border-radius:40px;padding:12px;width:100%;cursor:pointer;">⬇️ 下载备份</button><label>📁 恢复数据</label><input type="file" id="restoreFileInput" accept=".json"><div class="modal-actions"><button class="cancel-btn" id="cancelBackupBtn">关闭</button></div></div></div>
+<div class="modal" id="statsModal"><div class="modal-content"><h3>📈 运营报表</h3><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"><input type="date" id="statsStartDate" style="flex:1;min-width:100px;"><input type="date" id="statsEndDate" style="flex:1;min-width:100px;"><select id="statsCategory" style="flex:1;min-width:100px;"></select><button id="performStatsBtn" style="background:#3b82f6;color:white;border:none;border-radius:40px;padding:8px 16px;cursor:pointer;">🔍分析</button></div><div id="statsResult"></div><div class="modal-actions"><button class="cancel-btn" id="cancelStatsBtn">关闭</button></div></div></div>
+<div class="modal" id="supabaseConfigModal"><div class="modal-content"><h3>☁️ Supabase 云端配置</h3><div style="background:#fef3c7;border-radius:16px;padding:14px;margin-bottom:16px;font-size:0.8rem;"><strong>📖 配置步骤：</strong><br>1️⃣ 注册 supabase.com 并创建项目<br>2️⃣ Settings → API 获取 URL 和 Key<br>3️⃣ SQL Editor 执行建表语句<br>4️⃣ 填入下方并保存</div><label>Supabase URL</label><input type="text" id="supabaseUrl" placeholder="https://xxxxx.supabase.co"><label>Anon Key</label><input type="text" id="supabaseKey" placeholder="eyJhbGci..."><label>数据表名</label><input type="text" id="supabaseTable" value="aftersales_projects"><div id="supabaseStatus" style="font-size:0.8rem;margin:8px 0;"></div><div class="modal-actions"><button class="cancel-btn" id="cancelSupabaseBtn">取消</button><button class="confirm-btn" id="testConnectionBtn" style="background:#f59e0b;">🔗 测试</button><button class="confirm-btn" id="saveSupabaseBtn" style="background:#3b82f6;">💾 保存</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+  (function(){
+    'use strict';
+    function setVH(){document.documentElement.style.setProperty('--vh',(window.innerHeight*0.01)+'px');}
+    window.addEventListener('resize',setVH);window.addEventListener('orientationchange',setVH);setVH();
+
+    function showToast(msg,type,dur){
+      type=type||'info';dur=dur||3000;
+      var c=document.getElementById('toastContainer');if(!c)return;
+      var t=document.createElement('div');t.className='toast toast-'+type;t.textContent=msg;
+      c.appendChild(t);
+      setTimeout(function(){t.style.animation='slideOut 0.3s ease forwards';setTimeout(function(){if(t.parentNode)t.remove();},300);},dur);
+    }
+
+    function toggleMobileSidebar(){var s=document.getElementById('sidebar'),o=document.getElementById('sidebarOverlay');if(s)s.classList.toggle('open');if(o)o.classList.toggle('active');}
+    function closeMobileSidebar(){var s=document.getElementById('sidebar'),o=document.getElementById('sidebarOverlay');if(s)s.classList.remove('open');if(o)o.classList.remove('active');}
+
+    function generateId(){return Date.now().toString(36)+'-'+Math.random().toString(36).substring(2,8);}
+    function calcDays(s,e){if(!s||!e)return'';var d=(new Date(e)-new Date(s))/86400000;return d>=0?Math.round(d).toString():'0';}
+    function escapeHtml(str){if(!str&&str!==0)return'';str=String(str);return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+    function getProjectProgress(p){var d=(p.isArranged?1:0)+(p.isCompleted?1:0);return{percent:d*50,text:d+'/2'};}
+
+    function getProjectWarning(p){
+      if(p.isCompleted) return 'green';
+      var today = new Date().toISOString().slice(0,10);
+      if(p.isArranged) return 'yellow';
+      if(p.priority === '紧急'){
+        if(p.entryDate < today) return 'red';
+      }else{
+        var deadline = new Date(p.entryDate);
+        deadline.setDate(deadline.getDate() + 3);
+        if(new Date(today) > deadline) return 'red';
+      }
+      return '';
+    }
+
+    var CATEGORY_LIST=["平台冰箱","制冰机","龙头","炸炉","煮面炉","热水器","电气","钣金","家具","灭蚊灯","照明","给水","排水","招牌","消防","排烟","空调","洗碗机","监控","漏水","门窗","墙壁","天花","地砖","功放机","软水机","立式冷藏","立式冷冻","电磁炉","展示柜","抽屉冷柜","低温冷冻柜","双通道冷柜","开水机","星盆","不锈钢板","面板灯","雪糕柜","畅饮吧台","净水器","排气扇","排水泵","洗米泵","保温炉","烟罩","收银台","紫外线灯","内装","插座","广告","灭火器","沙发","隔油池","杀虫","寿司链","其他"];
+    var PRESET_CATEGORIES=["内装","空调","白钢","制冷设备","制热设备","家具","甲方负责项目"];
+
+    var projects=[],selectedProjectId=null,showCompleted=false,projectViewMode='steps';
+    var notificationGranted=false,reminderInterval=null,collapsedGroups={},searchDebounce=null;
+    var currentEditId=null,pendingImport=[],selectedAssetCategory='',selectedAssetBrand='';
+    var storeProfiles={},clientProfiles={},currentTheme=localStorage.getItem('theme')||'light',currentRenameStoreId=null;
+    var supabaseClient=null,supabaseConfig={url:'',key:'',table:'aftersales_projects',tableProfiles:'store_profiles'};
+
+    if(currentTheme==='dark')document.documentElement.setAttribute('data-theme','dark');
+    try{var sp=localStorage.getItem('store_profiles');if(sp)storeProfiles=JSON.parse(sp);}catch(e){}
+    try{var cp=localStorage.getItem('client_profiles');if(cp)clientProfiles=JSON.parse(cp);}catch(e){}
+    try{var sc=localStorage.getItem('supabase_config');if(sc)supabaseConfig=JSON.parse(sc);}catch(e){}
+
+    if(Object.keys(clientProfiles).length===0){ clientProfiles['default']={id:'default',name:'默认客户'}; localStorage.setItem('client_profiles',JSON.stringify(clientProfiles)); }
+
+    function now(){return Date.now();}
+
+    function saveClientProfiles(){localStorage.setItem('client_profiles',JSON.stringify(clientProfiles));}
+    function getClientName(clientId){ return clientProfiles[clientId]?clientProfiles[clientId].name:clientId; }
+
+    function saveStoreProfiles(){localStorage.setItem('store_profiles',JSON.stringify(storeProfiles));}
+    function getStoreProfile(storeId){
+      if(!storeProfiles[storeId]){ storeProfiles[storeId]={storeId:storeId,name:storeId,categories:[],clientId:'default',updatedAt:0}; saveStoreProfiles(); }
+      if(!storeProfiles[storeId].clientId) storeProfiles[storeId].clientId='default';
+      if(!storeProfiles[storeId].updatedAt) storeProfiles[storeId].updatedAt=0;
+      return storeProfiles[storeId];
+    }
+    function getStoreDisplayName(storeId,fallbackName){
+      var sp=storeProfiles[storeId];
+      if(sp&&sp.name&&sp.name!==storeId)return sp.name;
+      if(fallbackName&&fallbackName!==storeId)return fallbackName;
+      return storeId;
+    }
+    function syncStoreNameToProjects(storeId,newName){
+      var count=0;
+      for(var i=0;i<projects.length;i++){ if(projects[i].storeId===storeId&&projects[i].name!==newName){ projects[i].name=newName; projects[i].updatedAt=now(); count++; } }
+      return count;
+    }
+
+    function openDB(){return new Promise(function(resolve,reject){var r=indexedDB.open('C1AfterSalesDB',5);r.onupgradeneeded=function(e){var db=e.target.result;if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'id'});if(!db.objectStoreNames.contains('storeProfiles'))db.createObjectStore('storeProfiles',{keyPath:'storeId'});if(!db.objectStoreNames.contains('clientProfiles'))db.createObjectStore('clientProfiles',{keyPath:'id'});};r.onsuccess=function(e){resolve(e.target.result);};r.onerror=function(e){reject(e.target.error);};});}
+    function saveData(){return openDB().then(function(db){var tx=db.transaction(['projects','storeProfiles','clientProfiles'],'readwrite');var ps=tx.objectStore('projects');ps.clear();projects.forEach(function(p){ps.put(p);});var ss=tx.objectStore('storeProfiles');ss.clear();Object.keys(storeProfiles).forEach(function(k){ss.put(storeProfiles[k]);});var cs=tx.objectStore('clientProfiles');cs.clear();Object.keys(clientProfiles).forEach(function(k){cs.put(clientProfiles[k]);});return new Promise(function(r){tx.oncomplete=r;});}).catch(function(e){console.error('保存失败:',e);});}
+    function loadData(){return openDB().then(function(db){return Promise.all([new Promise(function(resolve){var r=db.transaction('projects','readonly').objectStore('projects').getAll();r.onsuccess=function(){resolve(r.result);};}),new Promise(function(resolve){var r=db.transaction('storeProfiles','readonly').objectStore('storeProfiles').getAll();r.onsuccess=function(){resolve(r.result);};}),new Promise(function(resolve){var r=db.transaction('clientProfiles','readonly').objectStore('clientProfiles').getAll();r.onsuccess=function(){resolve(r.result);};})]);}).then(function(results){projects=results[0]||[];projects.forEach(function(p){p.isArranged=p.isArranged||false;p.isCompleted=p.isCompleted||false;if(p.isCompleted&&!p.completedDate)p.completedDate=p.entryDate;if(p.completedDate)p.days=calcDays(p.entryDate,p.completedDate);p.method=p.method||'微信';p.reporter=p.reporter||'';p.progress=p.progress||'';p.cost=p.cost||'有偿';p.priority=p.priority||'普通';p.description=p.description||'';p.responsible=p.responsible||p.person||'';p.customerId=p.customerId||'default';p.customerName=p.customerName||getClientName(p.customerId);p.updatedAt=p.updatedAt||0;if(!storeProfiles[p.storeId]){storeProfiles[p.storeId]={storeId:p.storeId,name:p.name||p.storeId,categories:[],clientId:p.customerId||'default',updatedAt:0};}else{if(!storeProfiles[p.storeId].clientId)storeProfiles[p.storeId].clientId=p.customerId||'default';if(!storeProfiles[p.storeId].updatedAt)storeProfiles[p.storeId].updatedAt=0;}});var spArr=results[1]||[];spArr.forEach(function(sp){storeProfiles[sp.storeId]=sp;});var cpArr=results[2]||[];cpArr.forEach(function(cp){clientProfiles[cp.id]=cp;});saveStoreProfiles();saveClientProfiles();return projects;}).catch(function(e){console.error('加载失败:',e);projects=[];return[];});}
+
+    function initSupabase(){if(supabaseConfig.url&&supabaseConfig.key&&window.supabase){try{supabaseClient=window.supabase.createClient(supabaseConfig.url,supabaseConfig.key);return true;}catch(e){return false;}}return false;}
+
+    async function syncFromCloud(){
+      if(!supabaseClient)return;
+      try{
+        showToast('☁️ 正在从云端拉取...','info',3000);
+        var allCloudProjects=[],page=0,pageSize=1000,hasMore=true;
+        while(hasMore){
+          var res1=await supabaseClient.from(supabaseConfig.table).select('*',{count:'exact'}).range(page*pageSize,(page+1)*pageSize-1).order('updated_at',{ascending:false});
+          if(res1.error)throw res1.error;
+          var chunk=res1.data||[];allCloudProjects=allCloudProjects.concat(chunk);
+          hasMore=chunk.length===pageSize;if(hasMore)page++;
+        }
+        console.log('📥 从云端拉取了 '+allCloudProjects.length+' 条工单');
+        if(projects.length===0&&allCloudProjects.length>0){
+          projects=allCloudProjects.map(function(cp){return{id:cp.id,storeId:cp.store_id,name:cp.name,entryDate:cp.entry_date,method:cp.method||'微信',reporter:cp.reporter||'',repairType:cp.repair_type,brand:cp.brand||'',priority:cp.priority||'普通',description:cp.description||'',progress:cp.progress||'',cost:cp.cost||'有偿',responsible:cp.responsible||'',assetCategory:cp.asset_category||'',assetBrand:cp.asset_brand||'',customerId:cp.customer_id||'default',customerName:cp.customer_name||getClientName(cp.customer_id),isArranged:cp.is_arranged||false,isCompleted:cp.is_completed||false,completedDate:cp.completed_date||'',days:cp.days||'',updatedAt:new Date(cp.updated_at||0).getTime()};});
+          showToast('✅ 首次同步，获取 '+projects.length+' 条工单','success');
+        }else if(allCloudProjects.length>0){
+          var localMap={};projects.forEach(function(p){localMap[p.id]=p;});var addedCount=0,updatedCount=0;
+          allCloudProjects.forEach(function(cp){var cloudUpdated=new Date(cp.updated_at||0).getTime();var local=localMap[cp.id];
+            if(!local){projects.push({id:cp.id,storeId:cp.store_id,name:cp.name,entryDate:cp.entry_date,method:cp.method||'微信',reporter:cp.reporter||'',repairType:cp.repair_type,brand:cp.brand||'',priority:cp.priority||'普通',description:cp.description||'',progress:cp.progress||'',cost:cp.cost||'有偿',responsible:cp.responsible||'',assetCategory:cp.asset_category||'',assetBrand:cp.asset_brand||'',customerId:cp.customer_id||'default',customerName:cp.customer_name||getClientName(cp.customer_id),isArranged:cp.is_arranged||false,isCompleted:cp.is_completed||false,completedDate:cp.completed_date||'',days:cp.days||'',updatedAt:cloudUpdated});addedCount++;}
+            else if(cloudUpdated>(local.updatedAt||0)){Object.assign(local,{storeId:cp.store_id,name:cp.name,entryDate:cp.entry_date,method:cp.method||'微信',reporter:cp.reporter||'',repairType:cp.repair_type,brand:cp.brand||'',priority:cp.priority||'普通',description:cp.description||'',progress:cp.progress||'',cost:cp.cost||'有偿',responsible:cp.responsible||'',assetCategory:cp.asset_category||'',assetBrand:cp.asset_brand||'',customerId:cp.customer_id||'default',customerName:cp.customer_name||getClientName(cp.customer_id),isArranged:cp.is_arranged||false,isCompleted:cp.is_completed||false,completedDate:cp.completed_date||'',days:cp.days||'',updatedAt:cloudUpdated});updatedCount++;}
+          });
+          var msg='✅ 同步完成';if(addedCount>0)msg+=' | 新增'+addedCount+'条';if(updatedCount>0)msg+=' | 更新'+updatedCount+'条';showToast(msg,'success');
+        }else{showToast('✅ 云端暂无数据','info');}
+        await saveData();console.log('💾 本地数据已更新，工单总数：'+projects.length);
+      }catch(e){console.error('同步失败:',e);showToast('同步失败: '+e.message,'error');}
+    }
+
+    async function uploadToCloud(){
+      if(!supabaseClient)return;
+      try{
+        var totalUploaded=0,batchSize=400;
+        for(var i=0;i<projects.length;i+=batchSize){
+          var batch=projects.slice(i,i+batchSize),batchNum=Math.floor(i/batchSize)+1;
+          var uploadData=batch.map(function(p){return{id:p.id,store_id:p.storeId,name:p.name,entry_date:p.entryDate,method:p.method,reporter:p.reporter,repair_type:p.repairType,brand:p.brand,priority:p.priority,description:p.description,progress:p.progress,cost:p.cost,responsible:p.responsible,asset_category:p.assetCategory||'',asset_brand:p.assetBrand||'',customer_id:p.customerId,customer_name:p.customerName,is_arranged:p.isArranged,is_completed:p.isCompleted,completed_date:p.completedDate,days:p.days,updated_at:new Date(p.updatedAt||now()).toISOString()};});
+          console.log('上传第'+batchNum+'批 ('+batch.length+'条)...');
+          var result=await supabaseClient.from(supabaseConfig.table).upsert(uploadData,{onConflict:'id'});
+          if(result.error){console.error('上传失败:',result.error.message);}else{totalUploaded+=batch.length;console.log('第'+batchNum+'批成功');}
+        }
+        var ids=Object.keys(storeProfiles);
+        if(ids.length>0){var profileData=ids.map(function(id){var sp=storeProfiles[id];return{store_id:sp.storeId,name:sp.name,categories:sp.categories||[],client_id:sp.clientId||'default',updated_at:new Date(sp.updatedAt||now()).toISOString()};});await supabaseClient.from(supabaseConfig.tableProfiles).upsert(profileData,{onConflict:'store_id'});}
+        console.log('☁️ 上传完成: '+totalUploaded+' 条工单 + '+ids.length+' 个店铺档案');
+      }catch(e){console.error('上传失败:',e);}
+    }
+
+    async function manualSync(){
+      if(!supabaseClient){if(!initSupabase()){showToast('请先配置 Supabase','warning');showSupabaseConfig();return;}}
+      showToast('🔄 双向同步中...','info',2000);
+      await syncFromCloud();await uploadToCloud();renderAll();
+    }
+
+    function initCategorySelect(){
+      var s=document.getElementById('asRepairType');if(s)s.innerHTML=CATEGORY_LIST.map(function(c){return'<option>'+c+'</option>';}).join('');
+      var ss=document.getElementById('statsCategory');if(ss)ss.innerHTML='<option value="">全部分类</option>'+CATEGORY_LIST.map(function(c){return'<option>'+c+'</option>';}).join('');
+    }
+    function updatePersonDatalist(){var p={};for(var i=0;i<projects.length;i++){if(projects[i].responsible)p[projects[i].responsible]=true;}var k=Object.keys(p).sort();var d=document.getElementById('personList');if(d)d.innerHTML=k.map(function(r){return'<option value="'+escapeHtml(r)+'">';}).join('');}
+    function updateStoreDatalist(){var dl=document.getElementById('storeIdList');if(!dl)return;dl.innerHTML=Object.keys(storeProfiles).map(function(sid){return'<option value="'+escapeHtml(sid)+'">'+escapeHtml(storeProfiles[sid].name||sid)+'</option>';}).join('');}
+    function updateClientSelect(){var sel=document.getElementById('asCustomerId');if(!sel)return;sel.innerHTML='<option value="">-- 选择客户 --</option>';Object.keys(clientProfiles).forEach(function(cid){sel.innerHTML+='<option value="'+escapeHtml(cid)+'">'+escapeHtml(clientProfiles[cid].name)+'</option>';});}
+
+    function loadAssetCategories(storeId){var sp=getStoreProfile(storeId);var cats=sp.categories||[];var catSelect=document.getElementById('asAssetCategory');if(!catSelect)return;catSelect.innerHTML='<option value="">-- 选择维修大类 --</option>';cats.forEach(function(cat){catSelect.innerHTML+='<option value="'+escapeHtml(cat.categoryName)+'">'+escapeHtml(cat.categoryName)+'</option>';});catSelect.innerHTML+='<option value="__other__">其他（手动填写）</option>';selectedAssetCategory='';selectedAssetBrand='';document.getElementById('asAssetBrand').innerHTML='<option value="">请先选择大类</option>';document.getElementById('asAssetResponsible').value='';}
+    function loadAssetBrands(categoryName,storeId){var sp=getStoreProfile(storeId);var cats=sp.categories||[];var found=null;cats.forEach(function(c){if(c.categoryName===categoryName)found=c;});var brandSelect=document.getElementById('asAssetBrand');if(!brandSelect)return;if(found&&found.brands&&found.brands.length>0){brandSelect.innerHTML='<option value="">-- 选择品牌 --</option>';found.brands.forEach(function(b){brandSelect.innerHTML+='<option value="'+escapeHtml(b)+'">'+escapeHtml(b)+'</option>';});brandSelect.innerHTML+='<option value="__other__">其他品牌</option>';document.getElementById('asAssetResponsible').value=found.defaultResponsible||'';}else{brandSelect.innerHTML='<option value="">无预设品牌</option><option value="__other__">手动输入</option>';document.getElementById('asAssetResponsible').value=found?found.defaultResponsible||'':'';}}
+
+    function renderAll(){updatePersonDatalist();renderProjectList();
+      if(projectViewMode==='dashboard'){renderDashboard();}
+      else if(projectViewMode==='overview'){renderOverview();}
+      else if(selectedProjectId){var p=null;for(var i=0;i<projects.length;i++){if(projects[i].id===selectedProjectId){p=projects[i];break;}}renderDetail(p);document.getElementById('currentTitle').innerHTML=p?'🔧 '+escapeHtml(p.name):'售后工作台';}
+      else{document.getElementById('contentArea').innerHTML='<div class="empty-state" style="text-align:center;padding:60px;color:var(--text-dark);opacity:0.7;">✨ 选择工单或新建任务</div>';document.getElementById('currentTitle').innerHTML='售后工作台';}
+    }
+
+    function renderProjectList(){
+      var filtered=showCompleted?projects.slice():projects.filter(function(p){return!p.isCompleted;});
+      var term=(document.getElementById('searchInput')?.value||'').toLowerCase().trim();
+      var start=document.getElementById('filterStartDate')?.value,end=document.getElementById('filterEndDate')?.value;
+      if(start)filtered=filtered.filter(function(p){return p.entryDate>=start;});
+      if(end)filtered=filtered.filter(function(p){return p.entryDate<=end;});
+      if(term){filtered=filtered.filter(function(p){return(p.name+'').toLowerCase().indexOf(term)!==-1||(p.storeId+'').toLowerCase().indexOf(term)!==-1||(p.brand+'').toLowerCase().indexOf(term)!==-1||(p.responsible+'').toLowerCase().indexOf(term)!==-1||(p.repairType+'').toLowerCase().indexOf(term)!==-1||(p.description+'').toLowerCase().indexOf(term)!==-1;});}
+
+      var clientGroups={};
+      filtered.forEach(function(p){var cid=p.customerId||'default';if(!clientGroups[cid])clientGroups[cid]={name:getClientName(cid),items:{}};var sid=p.storeId;if(!clientGroups[cid].items[sid])clientGroups[cid].items[sid]={name:getStoreDisplayName(sid,p.name),items:[]};clientGroups[cid].items[sid].items.push(p);});
+
+      var html='';
+      Object.keys(clientGroups).sort(function(a,b){return (clientGroups[a].name||'').localeCompare(clientGroups[b].name||'','zh');}).forEach(function(cid){
+        var cg=clientGroups[cid],clientName=cg.name||cid,ck='client_'+cid,cc=collapsedGroups[ck];
+        html+='<div><div class="group-header client-header'+(cc?' collapsed':'')+'" data-key="'+escapeHtml(ck)+'"><span>🧑‍💼 '+escapeHtml(clientName)+' ('+Object.keys(cg.items).length+')</span><span class="arrow">▼</span></div><div class="group-body" style="'+(cc?'display:none':'')+'">';
+        Object.keys(cg.items).sort(function(a,b){return (cg.items[a].name||'').localeCompare(cg.items[b].name||'','zh');}).forEach(function(sid){
+          var sg=cg.items[sid],storeName=sg.name||sid,sk='store_'+cid+'_'+sid,sc=collapsedGroups[sk];
+          html+='<div><div class="group-header store-header'+(sc?' collapsed':'')+'" data-key="'+escapeHtml(sk)+'"><span>🏪 '+escapeHtml(storeName)+' ('+sg.items.length+')</span><span class="arrow">▼</span></div><div class="group-body" style="'+(sc?'display:none':'')+'">';
+          var yMap={};sg.items.forEach(function(yp){var y=yp.entryDate?yp.entryDate.slice(0,4):'未知';if(!yMap[y])yMap[y]=[];yMap[y].push(yp);});
+          Object.keys(yMap).sort(function(a,b){return b.localeCompare(a);}).forEach(function(year){
+            var yk=sk+'||year_'+year,yc=collapsedGroups[yk];
+            html+='<div><div class="group-header year-header'+(yc?' collapsed':'')+'" data-key="'+escapeHtml(yk)+'"><span>📅 '+escapeHtml(year)+' 年</span><span class="arrow">▼</span></div><div class="group-body" style="'+(yc?'display:none':'')+'">';
+            yMap[year].sort(function(a,b){return(b.entryDate||'').localeCompare(a.entryDate||'');}).forEach(function(p){
+              var prog=getProjectProgress(p),urgency=p.priority==='紧急'?'<span class="badge badge-urgent">紧急</span>':'',active=p.id===selectedProjectId?' active':'',icon=p.isCompleted?'✅':p.isArranged?'🔧':'📌';
+              var assetBadge=p.assetCategory?'<span class="badge badge-asset">'+escapeHtml(p.assetCategory||'')+'/'+escapeHtml(p.assetBrand||'')+'</span>':'';
+              var warning=getProjectWarning(p),statusClass='';
+              if(warning==='red')statusClass=' status-red';else if(warning==='yellow')statusClass=' status-yellow';else if(warning==='green')statusClass=' status-green';
+              html+='<div class="project-item'+active+statusClass+'" data-id="'+p.id+'"><div class="top-row"><span>'+icon+' ['+escapeHtml(p.storeId)+'] '+escapeHtml(p.name)+' <span class="badge">'+escapeHtml(p.repairType||'')+'</span> '+urgency+assetBadge+'</span><span class="del-btn" data-del="'+p.id+'">✕</span></div><div style="font-size:0.65rem;opacity:0.8;margin-top:2px;">'+p.entryDate+' | '+escapeHtml(p.responsible||'未指派')+'</div><div class="progress-bar"><div class="progress-fill" style="width:'+prog.percent+'%"></div></div></div>';
+            });
+            html+='</div></div>';
+          });
+          html+='</div></div>';
+        });
+        html+='</div></div>';
+      });
+      document.getElementById('listContainer').innerHTML=html||'<div style="color:var(--text-dark);text-align:center;padding:20px;">暂无工单</div>';
+    }
+
+    function renderDetail(p){
+      if(!p){document.getElementById('contentArea').innerHTML='';return;}
+      var warning=getProjectWarning(p),statusColor='';
+      if(warning==='red')statusColor='border-left:4px solid #ef4444;';
+      else if(warning==='yellow')statusColor='border-left:4px solid #f59e0b;';
+      else if(warning==='green')statusColor='border-left:4px solid #10b981;';
+      var assetInfo=p.assetCategory?'<span>🏗️ 大类: '+escapeHtml(p.assetCategory)+'</span><span>🏷️ 品牌: '+escapeHtml(p.assetBrand||'—')+'</span>':'';
+      document.getElementById('contentArea').innerHTML='<div class="detail-card" style="'+statusColor+'"><div class="info-row"><span class="highlight-info">🧑‍💼 客户：'+escapeHtml(p.customerName||'')+'</span><span class="highlight-info">🏪 店铺名：'+escapeHtml(p.name)+'</span><span class="highlight-info">📅 报修日：'+escapeHtml(p.entryDate)+'</span><span>📞 方式：'+escapeHtml(p.method)+'</span><span>👤 报修人：'+escapeHtml(p.reporter)+'</span><span>🔧 分类：'+escapeHtml(p.repairType)+'</span><span>🏭 品牌：'+escapeHtml(p.brand)+'</span>'+assetInfo+'<span>'+(p.priority==='紧急'?'🔴 紧急':'🟢 普通')+'</span><span>💰 费用：'+escapeHtml(p.cost)+'</span><span>🛠️ 维修方：'+escapeHtml(p.responsible)+'</span>'+(p.isCompleted?'<span>✅ 完成日：'+escapeHtml(p.completedDate)+' ('+p.days+'天)</span>':'<span>📌 未完成</span>')+'</div><div style="margin-bottom:16px;"><h4>📋 维修内容</h4><div style="background:var(--bg-main);padding:12px;border-radius:10px;font-size:1.1rem;font-weight:600;color:#92400e;">'+escapeHtml(p.description||'无')+'</div></div><div style="margin-bottom:16px;"><h4>🛠️ 处理过程</h4><div style="background:var(--bg-main);padding:12px;border-radius:10px;font-size:0.9rem;">'+escapeHtml(p.progress||'暂无')+'</div></div><div class="status-row"><button class="status-btn'+(p.isArranged?' arranged':'')+'" id="toggleArrangeBtn">'+(p.isArranged?'✅已安排':'⏳待安排')+'</button><button class="status-btn'+(p.isCompleted?' completed':'')+'" id="toggleCompleteBtn">'+(p.isCompleted?'✅已完成':'⏸️未完成')+'</button><button class="edit-btn" id="editProjectBtn">✏️编辑</button><button class="duplicate-btn" id="dupProjectBtn">📋复制</button></div></div>';
+    }
+
+    function renderDashboard(){document.getElementById('currentTitle').innerHTML='📊 数据看板';var today=new Date().toISOString().slice(0,10);var stats={total:projects.length,todayNew:projects.filter(function(p){return p.entryDate===today;}).length,todayCompleted:projects.filter(function(p){return p.completedDate===today;}).length,urgentPending:projects.filter(function(p){return p.priority==='紧急'&&!p.isCompleted;}).length,unassigned:projects.filter(function(p){return!p.isArranged&&!p.isCompleted;}).length,completed:projects.filter(function(p){return p.isCompleted;}).length};var rate=stats.total?((stats.completed/stats.total)*100).toFixed(1):0;document.getElementById('contentArea').innerHTML='<div class="dashboard-grid"><div class="dash-card urgent"><div class="number">'+stats.urgentPending+'</div><div class="label">🔴紧急待办</div></div><div class="dash-card"><div class="number">'+stats.todayNew+'</div><div class="label">📅今日新增</div></div><div class="dash-card success"><div class="number">'+stats.todayCompleted+'</div><div class="label">✅今日完成</div></div><div class="dash-card"><div class="number">'+stats.unassigned+'</div><div class="label">⏳待安排</div></div><div class="dash-card"><div class="number">'+rate+'%</div><div class="label">📈完成率</div></div><div class="dash-card"><div class="number">'+stats.total+'</div><div class="label">📦总计</div></div></div>';}
+    function renderOverview(){var undone=projects.filter(function(p){return!p.isCompleted;});if(!undone.length){document.getElementById('contentArea').innerHTML='<div style="text-align:center;padding:40px;">✨全部完成！</div>';return;}document.getElementById('currentTitle').innerHTML='📋 待办总览';var html='<div style="overflow-x:auto;"><table class="stats-table"><thead><tr><th>客户</th><th>店号/店铺</th><th>日期</th><th>大类</th><th>类别</th><th>内容</th><th>等级</th><th>维修方</th><th>状态</th></tr></thead><tbody>';undone.sort(function(a,b){return b.entryDate.localeCompare(a.entryDate);}).forEach(function(p){html+='<tr data-id="'+p.id+'" class="overview-row"><td>'+escapeHtml(p.customerName||'')+'</td><td>['+escapeHtml(p.storeId)+'] '+escapeHtml(p.name)+'</td><td>'+p.entryDate+'</td><td>'+(p.assetCategory||'—')+'</td><td>'+escapeHtml(p.repairType)+'</td><td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+escapeHtml(p.description)+'</td><td>'+(p.priority==='紧急'?'🔴':'🟢')+'</td><td>'+escapeHtml(p.responsible)+'</td><td>'+(p.isArranged?'🛠️已派':'📌未处理')+'</td></tr>';});html+='</tbody></table></div>';document.getElementById('contentArea').innerHTML=html;}
+
+    function showClientManager(){renderClientList();document.getElementById('clientManagerModal').classList.add('active');}
+    function closeClientManager(){document.getElementById('clientManagerModal').classList.remove('active');}
+    function renderClientList(){var html='';Object.keys(clientProfiles).forEach(function(cid){var name=clientProfiles[cid].name;html+='<div class="store-list-item" data-cid="'+escapeHtml(cid)+'"><div class="store-info"><div class="store-name">🧑‍💼 '+escapeHtml(name)+'</div></div><button class="btn" style="background:#ef4444;color:white;padding:4px 10px;font-size:0.65rem;" data-delcid="'+escapeHtml(cid)+'">🗑️</button></div>';});document.getElementById('clientListPanel').innerHTML=html||'<div>暂无客户</div>';}
+    function addClient(){var name=document.getElementById('newClientName').value.trim();if(!name){showToast('请输入客户名称','warning');return;}var id=generateId();clientProfiles[id]={id:id,name:name};saveClientProfiles();renderClientList();document.getElementById('newClientName').value='';}
+
+    function showStoreManager(){renderStoreList();document.getElementById('storeDetailPanel').innerHTML='<div style="color:#64748b;">👈 请先选择左侧店铺</div>';document.getElementById('storeManagerModal').classList.add('active');}
+    function closeStoreManager(){document.getElementById('storeManagerModal').classList.remove('active');}
+    function renderStoreList(){projects.forEach(function(p){getStoreProfile(p.storeId);});saveStoreProfiles();var ids=Object.keys(storeProfiles).sort(),html='';ids.forEach(function(sid){var sp=storeProfiles[sid];html+='<div class="store-list-item" data-sid="'+escapeHtml(sid)+'"><div class="store-info"><div class="store-name">🏪 '+escapeHtml(sp.name||sid)+'</div><div class="store-meta">['+escapeHtml(sid)+'] '+(sp.categories?sp.categories.length:0)+'个资产大类 | 客户：'+escapeHtml(getClientName(sp.clientId||'default'))+'</div></div><button class="btn" style="background:#f59e0b;color:white;padding:4px 10px;font-size:0.65rem;" data-rename="'+escapeHtml(sid)+'">✏️ 重命名</button></div>';});document.getElementById('storeListForEdit').innerHTML=html||'<div style="color:#64748b;">暂无店铺</div>';}
+    function editStoreProfile(storeId){var sp=getStoreProfile(storeId),cats=sp.categories||[],html='';html+='<h4>🏪 '+escapeHtml(sp.name||storeId)+' <small>['+escapeHtml(storeId)+']</small></h4>';html+='<label>所属客户</label><select id="editStoreClient">';Object.keys(clientProfiles).forEach(function(cid){html+='<option value="'+escapeHtml(cid)+'" '+(sp.clientId===cid?'selected':'')+'>'+escapeHtml(clientProfiles[cid].name)+'</option>';});html+='</select>';html+='<label>店铺名称</label><input type="text" id="editStoreName" value="'+escapeHtml(sp.name||'')+'">';html+='<div style="margin:12px 0;padding:8px;background:#fef3c7;border-radius:12px;"><label>📋 从已有店铺复制</label><select id="copyFromStore"><option value="">-- 选择店铺 --</option>';Object.keys(storeProfiles).forEach(function(s){if(s!==storeId)html+='<option value="'+s+'">'+escapeHtml(storeProfiles[s].name||s)+'</option>';});html+='</select><button class="btn" style="background:#f59e0b;color:white;" id="doCopyStoreBtn">复制配置</button></div>';html+='<div style="margin:8px 0;"><strong>维修大类：</strong></div>';cats.forEach(function(cat,idx){html+='<div class="category-row"><span class="category-name">'+escapeHtml(cat.categoryName)+'</span><div style="flex:1;">';(cat.brands||[]).forEach(function(b,bi){html+='<span class="brand-tag">'+escapeHtml(b)+' <span class="remove-brand" data-ci="'+idx+'" data-bi="'+bi+'">×</span></span>';});html+='<input type="text" class="add-brand-input" placeholder="+品牌" data-ci="'+idx+'"></div><input type="text" class="cat-responsible" data-ci="'+idx+'" value="'+escapeHtml(cat.defaultResponsible||'')+'" style="width:100px;font-size:0.7rem;"><button class="del-btn" data-delcat="'+idx+'">🗑️</button></div>';});html+='<div style="display:flex;gap:6px;margin-top:8px;"><select id="newCatSelect">';PRESET_CATEGORIES.forEach(function(c){html+='<option>'+c+'</option>';});html+='<option value="__custom__">自定义</option></select><input type="text" id="newCatCustom" placeholder="自定义名" style="display:none;"><button class="confirm-btn" id="addCatBtn">+ 添加</button></div>';html+='<div class="modal-actions"><button class="confirm-btn" id="saveStoreBtn">💾 保存档案并同步工单</button></div>';document.getElementById('storeDetailPanel').innerHTML=html;bindStoreDetailEvents(storeId);}
+    function bindStoreDetailEvents(storeId){document.getElementById('addCatBtn')?.addEventListener('click',function(){var sel=document.getElementById('newCatSelect'),cust=document.getElementById('newCatCustom');var name=sel.value==='__custom__'?cust.value.trim():sel.value;if(!name)return;var sp=getStoreProfile(storeId);sp.categories.push({categoryName:name,brands:[],defaultResponsible:''});sp.updatedAt=now();saveStoreProfiles();editStoreProfile(storeId);});document.getElementById('newCatSelect')?.addEventListener('change',function(){document.getElementById('newCatCustom').style.display=this.value==='__custom__'?'block':'none';});document.getElementById('doCopyStoreBtn')?.addEventListener('click',function(){var from=document.getElementById('copyFromStore').value;if(!from)return;var sp=getStoreProfile(storeId);sp.categories=JSON.parse(JSON.stringify(getStoreProfile(from).categories||[]));sp.updatedAt=now();saveStoreProfiles();editStoreProfile(storeId);});document.getElementById('saveStoreBtn')?.addEventListener('click',function(){var sp=getStoreProfile(storeId);var clientId=document.getElementById('editStoreClient')?.value||'default';sp.clientId=clientId;var nm=document.getElementById('editStoreName').value.trim();if(nm&&nm!==sp.name){sp.name=nm;var cnt=syncStoreNameToProjects(storeId,nm);}sp.updatedAt=now();saveStoreProfiles();projects.forEach(function(p){if(p.storeId===storeId){p.customerId=clientId;p.customerName=getClientName(clientId);p.updatedAt=now();}});saveData().then(function(){renderAll();renderStoreList();showToast('档案已保存','success');});});document.querySelectorAll('.add-brand-input').forEach(function(inp){inp.addEventListener('keydown',function(e){if(e.key==='Enter'){var ci=parseInt(this.getAttribute('data-ci')),val=this.value.trim();if(val){var sp=getStoreProfile(storeId);sp.categories[ci].brands.push(val);sp.updatedAt=now();saveStoreProfiles();editStoreProfile(storeId);}}});});document.querySelectorAll('.remove-brand').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var ci=parseInt(this.getAttribute('data-ci')),bi=parseInt(this.getAttribute('data-bi'));var sp=getStoreProfile(storeId);sp.categories[ci].brands.splice(bi,1);sp.updatedAt=now();saveStoreProfiles();editStoreProfile(storeId);});});document.querySelectorAll('.cat-responsible').forEach(function(inp){inp.addEventListener('change',function(){var ci=parseInt(this.getAttribute('data-ci'));var sp=getStoreProfile(storeId);sp.categories[ci].defaultResponsible=this.value.trim();sp.updatedAt=now();saveStoreProfiles();});});document.querySelectorAll('[data-delcat]').forEach(function(b){b.addEventListener('click',function(){var ci=parseInt(this.getAttribute('data-delcat'));if(confirm('删除该大类？')){var sp=getStoreProfile(storeId);sp.categories.splice(ci,1);sp.updatedAt=now();saveStoreProfiles();editStoreProfile(storeId);}});});}
+
+    function showRenameModal(storeId){currentRenameStoreId=storeId;var sp=getStoreProfile(storeId);document.getElementById('renameStoreName').value=sp.name||storeId;document.getElementById('renameSyncProjects').checked=true;document.getElementById('renameStoreModal').classList.add('active');}
+    function confirmRename(){if(!currentRenameStoreId)return;var nm=document.getElementById('renameStoreName').value.trim();if(!nm)return;var sp=getStoreProfile(currentRenameStoreId);sp.name=nm;sp.updatedAt=now();saveStoreProfiles();var cnt=0;if(document.getElementById('renameSyncProjects').checked)cnt=syncStoreNameToProjects(currentRenameStoreId,nm);closeRenameModal();saveData().then(function(){renderAll();renderStoreList();showToast('重命名成功，同步'+cnt+'条','success');});}
+    function closeRenameModal(){document.getElementById('renameStoreModal').classList.remove('active');currentRenameStoreId=null;}
+
+    function toggleStatus(field){var p=null;for(var i=0;i<projects.length;i++){if(projects[i].id===selectedProjectId){p=projects[i];break;}}if(!p)return;p[field]=!p[field];if(field==='isCompleted'){if(p.isCompleted){p.completedDate=new Date().toISOString().slice(0,10);p.isArranged=true;}else{p.completedDate=null;}p.days=calcDays(p.entryDate,p.completedDate);}p.updatedAt=now();saveData().then(function(){renderAll();if(supabaseClient)uploadToCloud();showToast('状态已更新','success');});}
+    function duplicateProject(id){var src=null;for(var i=0;i<projects.length;i++){if(projects[i].id===id){src=projects[i];break;}}if(!src)return;var cloned=JSON.parse(JSON.stringify(src));cloned.id=generateId();cloned.entryDate=new Date().toISOString().slice(0,10);cloned.isArranged=false;cloned.isCompleted=false;cloned.completedDate=null;cloned.days='';cloned.progress='';cloned.updatedAt=now();projects.push(cloned);selectedProjectId=cloned.id;saveData().then(function(){renderAll();if(supabaseClient)uploadToCloud();showToast('工单已复制','success');});}
+    function showASModal(id){initCategorySelect();selectedAssetCategory='';selectedAssetBrand='';updateClientSelect();updateStoreDatalist();if(id){currentEditId=id;document.getElementById('modalTitle').textContent='✏️修改售后工单';var p=null;for(var i=0;i<projects.length;i++){if(projects[i].id===id){p=projects[i];break;}}if(p){document.getElementById('asCustomerId').value=p.customerId||'default';document.getElementById('asStoreId').value=p.storeId||'';document.getElementById('asName').value=p.name||'';document.getElementById('asDate').value=p.entryDate||'';document.getElementById('asMethod').value=p.method||'微信';document.getElementById('asReporter').value=p.reporter||'';document.getElementById('asRepairType').value=p.repairType||'';document.getElementById('asBrand').value=p.brand||'';document.getElementById('asPriority').value=p.priority||'普通';document.getElementById('asDesc').value=p.description||'';document.getElementById('asProgress').value=p.progress||'';document.getElementById('asCost').value=p.cost||'有偿';document.getElementById('asPerson').value=p.responsible||'';loadAssetCategories(p.storeId);selectedAssetCategory=p.assetCategory||'';selectedAssetBrand=p.assetBrand||'';setTimeout(function(){if(p.assetCategory){document.getElementById('asAssetCategory').value=p.assetCategory;loadAssetBrands(p.assetCategory,p.storeId);setTimeout(function(){if(p.assetBrand)document.getElementById('asAssetBrand').value=p.assetBrand;},200);}},200);}}else{currentEditId=null;document.getElementById('modalTitle').textContent='新建售后工单';document.getElementById('asCustomerId').value='default';document.getElementById('asStoreId').value='';document.getElementById('asName').value='';document.getElementById('asDate').value=new Date().toISOString().slice(0,10);document.getElementById('asMethod').value='微信';document.getElementById('asReporter').value='';document.getElementById('asBrand').value='';document.getElementById('asPriority').value='普通';document.getElementById('asDesc').value='';document.getElementById('asProgress').value='';document.getElementById('asCost').value='有偿';document.getElementById('asPerson').value='';loadAssetCategories('');}document.getElementById('aftersalesModal').classList.add('active');}
+    function closeASModal(){document.getElementById('aftersalesModal').classList.remove('active');}
+    function createASProject(){var customerId=document.getElementById('asCustomerId').value||'default';var assetCat=selectedAssetCategory,assetBrand=selectedAssetBrand;var storeId=document.getElementById('asStoreId').value.trim(),storeName=document.getElementById('asName').value.trim();var repairType=document.getElementById('asRepairType').value,brand=document.getElementById('asBrand').value.trim(),responsible=document.getElementById('asPerson').value.trim();if(assetCat&&assetCat!=='__other__'&&!repairType)document.getElementById('asRepairType').value=assetCat;if(assetBrand&&assetBrand!=='__other__'&&!brand)document.getElementById('asBrand').value=assetBrand;var assetResp=document.getElementById('asAssetResponsible').value.trim();if(assetResp&&!responsible)document.getElementById('asPerson').value=assetResp;repairType=document.getElementById('asRepairType').value;brand=document.getElementById('asBrand').value.trim();responsible=document.getElementById('asPerson').value.trim();var data={customerId:customerId,customerName:getClientName(customerId),storeId:storeId,name:storeName,entryDate:document.getElementById('asDate').value,method:document.getElementById('asMethod').value,reporter:document.getElementById('asReporter').value.trim(),repairType:repairType,brand:brand,priority:document.getElementById('asPriority').value,description:document.getElementById('asDesc').value.trim(),progress:document.getElementById('asProgress').value.trim(),cost:document.getElementById('asCost').value,responsible:responsible,assetCategory:assetCat==='__other__'?'':assetCat,assetBrand:assetBrand==='__other__'?'':assetBrand};var errs=[];if(!data.storeId)errs.push('店号');if(!data.name)errs.push('店铺名');if(!data.entryDate)errs.push('日期');if(!data.reporter)errs.push('报修人');if(!data.repairType)errs.push('分类');if(!data.description)errs.push('内容');if(!data.responsible)errs.push('维修方');if(errs.length){showToast('请填写: '+errs.join('、'),'error');return;}getStoreProfile(data.storeId);if(!storeProfiles[data.storeId].name||storeProfiles[data.storeId].name===data.storeId){storeProfiles[data.storeId].name=data.name;saveStoreProfiles();}if(currentEditId){var idx=-1;for(var i=0;i<projects.length;i++){if(projects[i].id===currentEditId){idx=i;break;}}if(idx!==-1){projects[idx]=Object.assign(projects[idx],data);if(projects[idx].isCompleted&&projects[idx].completedDate)projects[idx].days=calcDays(projects[idx].entryDate,projects[idx].completedDate);projects[idx].updatedAt=now();}showToast('工单已更新','success');}else{var np={id:generateId(),isArranged:false,isCompleted:false,completedDate:null,days:'',updatedAt:now()};Object.assign(np,data);projects.push(np);selectedProjectId=np.id;showToast('工单创建成功！','success');}closeASModal();saveData().then(function(){renderAll();if(supabaseClient)uploadToCloud();});}
+
+    function parseCSV(text){var lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(function(l){return l.trim();});if(lines.length<2)return[];var headers=lines[0].split(/,|\t/).map(function(h){return h.trim();});var idx={customer:-1,storeId:-1,name:-1,entryDate:-1,method:-1,reporter:-1,repairType:-1,brand:-1,priority:-1,description:-1,progress:-1,cost:-1,responsible:-1};for(var i=0;i<headers.length;i++){var h=headers[i].toLowerCase();if(h.includes('客户'))idx.customer=i;if(h.includes('店号'))idx.storeId=i;if(h.includes('店铺'))idx.name=i;if(h.includes('报修日')||h.includes('日期'))idx.entryDate=i;if(h.includes('方式'))idx.method=i;if(h.includes('报修人'))idx.reporter=i;if(h.includes('分类'))idx.repairType=i;if(h.includes('品牌')&&!h.includes('资产'))idx.brand=i;if(h.includes('优先')||h.includes('紧急'))idx.priority=i;if(h.includes('内容')||h.includes('故障'))idx.description=i;if(h.includes('过程'))idx.progress=i;if(h.includes('费用'))idx.cost=i;if(h.includes('维修方'))idx.responsible=i;}var data=[];for(var j=1;j<lines.length;j++){var vals=lines[j].split(/,|\t/);if(vals.length<2)continue;var entry=idx.entryDate>=0?vals[idx.entryDate]:'';var m=entry.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)entry=m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');var customerName=idx.customer>=0?vals[idx.customer]:'';var customerId='default';if(customerName){var found=Object.keys(clientProfiles).find(function(k){return clientProfiles[k].name===customerName;});if(found)customerId=found;else{customerId=generateId();clientProfiles[customerId]={id:customerId,name:customerName};saveClientProfiles();}}data.push({customerId:customerId,customerName:getClientName(customerId),storeId:idx.storeId>=0?vals[idx.storeId]:'',name:idx.name>=0?vals[idx.name]:'',entryDate:entry,method:idx.method>=0?vals[idx.method]:'微信',reporter:idx.reporter>=0?vals[idx.reporter]:'',repairType:idx.repairType>=0?vals[idx.repairType]:'',brand:idx.brand>=0?vals[idx.brand]:'',priority:idx.priority>=0?vals[idx.priority]:'普通',description:idx.description>=0?vals[idx.description]:'',progress:idx.progress>=0?vals[idx.progress]:'',cost:idx.cost>=0?vals[idx.cost]:'有偿',responsible:idx.responsible>=0?vals[idx.responsible]:''});}return data;}
+    function parseExcel(arrayBuffer){try{var workbook=XLSX.read(arrayBuffer,{type:'array'});var firstSheet=workbook.SheetNames[0];var sheet=workbook.Sheets[firstSheet];var csvText=XLSX.utils.sheet_to_csv(sheet);return parseCSV(csvText);}catch(e){showToast('Excel解析失败：'+e.message,'error');return[];}}
+    function handleFileUpload(file){var reader=new FileReader();reader.onload=function(e){var data;if(file.name.endsWith('.csv')||file.name.endsWith('.txt')){data=parseCSV(e.target.result);}else if(file.name.endsWith('.xlsx')||file.name.endsWith('.xls')){data=parseExcel(e.target.result);}else{showToast('不支持的文件格式','warning');return;}processImportData(data);};if(file.name.endsWith('.xlsx')||file.name.endsWith('.xls')){reader.readAsArrayBuffer(file);}else{reader.readAsText(file);}}
+    function processImportData(arr){pendingImport=arr;var html='<table><thead><tr><th>客户</th><th>店号</th><th>店铺</th><th>日期</th><th>分类</th></tr></thead><tbody>';arr.forEach(function(d){html+='<tr><td>'+escapeHtml(d.customerName)+'</td><td>'+escapeHtml(d.storeId)+'</td><td>'+escapeHtml(d.name)+'</td><td>'+d.entryDate+'</td><td>'+escapeHtml(d.repairType)+'</td></tr>';});html+='</tbody></table>';document.getElementById('importPreview').innerHTML=html;document.getElementById('importCount').textContent='解析出：'+arr.length+'条';document.getElementById('confirmImportBtn').disabled=arr.length===0;}
+    function confirmImport(){if(!pendingImport.length)return;pendingImport.forEach(function(d){projects.push({id:generateId(),storeId:d.storeId,name:d.name,entryDate:d.entryDate,method:d.method,reporter:d.reporter,repairType:d.repairType,brand:d.brand,priority:d.priority,description:d.description,progress:d.progress,cost:d.cost,responsible:d.responsible,customerId:d.customerId,customerName:d.customerName,isArranged:false,isCompleted:false,assetCategory:'',assetBrand:'',updatedAt:now()});});closeImportModal();saveData().then(function(){renderAll();if(supabaseClient)uploadToCloud();showToast('导入'+pendingImport.length+'条','success');});}
+    function showImportModal(){document.getElementById('pasteData').value='';document.getElementById('csvFileInput').value='';document.getElementById('importPreview').innerHTML='';document.getElementById('confirmImportBtn').disabled=true;document.getElementById('importModal').classList.add('active');}
+    function closeImportModal(){document.getElementById('importModal').classList.remove('active');}
+
+    function downloadTemplate(){var c='客户,店号,店铺名,报修日,报修方式,报修人,分类,品牌,优先等级,维修内容,维修过程,费用,维修方\n默认客户,S001,海岸城店,2025-03-20,微信,李生,冰箱,海尔,普通,不制冷,,有偿,迅捷维修';var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='导入模板.csv';a.click();}
+    function exportToCSV(){if(!projects.length)return;var csv='\uFEFF客户,店号,店铺名,日期,方式,报修人,大类,品牌,分类,等级,内容,进度,费用,维修方,状态,完成日,耗时\n';projects.forEach(function(p){csv+=[p.customerName||'',p.storeId,p.name,p.entryDate,p.method,p.reporter,p.assetCategory||'',p.assetBrand||'',p.repairType,p.brand,p.priority,(p.description||'').replace(/[\n\r]/g,' '),(p.progress||'').replace(/[\n\r]/g,' '),p.cost,p.responsible,p.isCompleted?'已完成':'进行中',p.completedDate||'',p.days||''].map(function(c){return'"'+String(c).replace(/"/g,'""')+'"';}).join(',')+'\n';});var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='售后_'+new Date().toISOString().slice(0,10)+'.csv';a.click();showToast('CSV已导出','success');}
+    function exportToJSON(){if(!projects.length)return;var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(projects,null,2)],{type:'application/json'}));a.download='售后_'+new Date().toISOString().slice(0,10)+'.json';a.click();showToast('JSON已导出','success');}
+    function downloadBackup(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({projects:projects,storeProfiles:storeProfiles,clientProfiles:clientProfiles},null,2)],{type:'application/json'}));a.download='backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();showToast('备份已下载','success');}
+    function showBackupModal(){document.getElementById('backupCount').textContent=projects.length;document.getElementById('backupModal').classList.add('active');}
+    function closeBackupModal(){document.getElementById('backupModal').classList.remove('active');}
+    function showStatsModal(){initCategorySelect();document.getElementById('statsModal').classList.add('active');performStats();}
+    function closeStatsModal(){document.getElementById('statsModal').classList.remove('active');}
+    function performStats(){var s=document.getElementById('statsStartDate').value,e=document.getElementById('statsEndDate').value,c=document.getElementById('statsCategory').value;var list=projects.filter(function(p){if(s&&p.entryDate<s)return false;if(e&&p.entryDate>e)return false;if(c&&p.repairType!==c)return false;return true;});var total=list.length,comp=list.filter(function(p){return p.isCompleted;}).length,rate=total?((comp/total)*100).toFixed(1):0;var catMap={};list.forEach(function(p){var cat=p.repairType||'其他';if(!catMap[cat])catMap[cat]=0;catMap[cat]++;});var catRows=Object.keys(catMap).sort(function(a,b){return catMap[b]-catMap[a];}).slice(0,8).map(function(cat){return'<tr><td>'+escapeHtml(cat)+'</td><td>'+catMap[cat]+'</td></tr>';}).join('');var vendorMap={};list.forEach(function(p){var v=p.responsible||'未指派';if(!vendorMap[v])vendorMap[v]={total:0,completed:0};vendorMap[v].total++;if(p.isCompleted)vendorMap[v].completed++;});var vendorRows=Object.keys(vendorMap).sort(function(a,b){return vendorMap[b].total-vendorMap[a].total;}).slice(0,8).map(function(v){return'<tr><td>'+escapeHtml(v)+'</td><td>'+vendorMap[v].total+'</td><td>'+vendorMap[v].completed+'</td><td>'+(vendorMap[v].total-vendorMap[v].completed)+'</td></tr>';}).join('');var monthMap={};list.forEach(function(p){var month=p.entryDate?p.entryDate.slice(0,7):'未知';if(!monthMap[month])monthMap[month]=0;monthMap[month]++;});var monthRows=Object.keys(monthMap).sort().slice(-12).map(function(m){return'<tr><td>'+m+'</td><td>'+monthMap[m]+'</td></tr>';}).join('');var html='<div class="stats-summary"><div class="stats-card"><div class="number">'+total+'</div><div>总工单</div></div><div class="stats-card"><div class="number">'+comp+'</div><div>已完成</div></div><div class="stats-card"><div class="number">'+rate+'%</div><div>完成率</div></div></div>';html+='<h4>📂 故障分类 Top 8</h4><table class="stats-table"><thead><tr><th>分类</th><th>数量</th></tr></thead><tbody>'+catRows+'</tbody></table>';html+='<h4>🛠️ 维修方工作量 Top 8</h4><table class="stats-table"><thead><tr><th>维修方</th><th>总单</th><th>已完成</th><th>未完成</th></tr></thead><tbody>'+vendorRows+'</tbody></table>';html+='<h4>📅 月度趋势 (近12个月)</h4><table class="stats-table"><thead><tr><th>月份</th><th>工单数</th></tr></thead><tbody>'+monthRows+'</tbody></table>';document.getElementById('statsResult').innerHTML=html;}
+    function toggleReminder(){if(!('Notification' in window))return;if(Notification.permission==='default'){Notification.requestPermission().then(function(p){if(p==='granted'){notificationGranted=true;startReminder();}});}else if(Notification.permission==='granted'){if(reminderInterval){clearInterval(reminderInterval);reminderInterval=null;document.getElementById('reminderToggle').classList.remove('active');}else{startReminder();}}}
+    function startReminder(){document.getElementById('reminderToggle').classList.add('active');var c=function(){var u=projects.filter(function(p){return p.priority==='紧急'&&!p.isCompleted;}).length;if(u)new Notification('🚨C-1售后',{body:u+'条紧急工单待处理'});};c();reminderInterval=setInterval(c,60000);}
+    function toggleTheme(){currentTheme=currentTheme==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',currentTheme);localStorage.setItem('theme',currentTheme);showToast(currentTheme==='dark'?'🌙暗色模式':'☀️亮色模式','info');}
+    function enterSystem(){document.getElementById('homePage').classList.add('hidden');document.getElementById('appPage').classList.add('active');renderAll();}
+    function goHome(){document.getElementById('appPage').classList.remove('active');document.getElementById('homePage').classList.remove('hidden');}
+
+    function exportToExcel(){if(!projects.length){showToast('暂无数据可导出','warning');return;}var sheetData=[['客户','店号','店铺名','日期','方式','报修人','大类','品牌','分类','等级','内容','进度','费用','维修方','状态','完成日','耗时']];projects.forEach(function(p){sheetData.push([p.customerName||'',p.storeId,p.name,p.entryDate,p.method,p.reporter,p.assetCategory||'',p.assetBrand||'',p.repairType,p.brand,p.priority,(p.description||'').replace(/[\n\r]/g,' '),(p.progress||'').replace(/[\n\r]/g,' '),p.cost,p.responsible,p.isCompleted?'已完成':'进行中',p.completedDate||'',p.days||'']);});var ws=XLSX.utils.aoa_to_sheet(sheetData);var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'售后工单');XLSX.writeFile(wb,'售后数据_'+new Date().toISOString().slice(0,10)+'.xlsx');showToast('Excel已导出','success');}
+
+    function showSupabaseConfig(){document.getElementById('supabaseUrl').value=supabaseConfig.url||'';document.getElementById('supabaseKey').value=supabaseConfig.key||'';document.getElementById('supabaseTable').value=supabaseConfig.table||'aftersales_projects';document.getElementById('supabaseStatus').innerHTML='';document.getElementById('supabaseConfigModal').classList.add('active');}
+    function closeSupabaseConfig(){document.getElementById('supabaseConfigModal').classList.remove('active');}
+    function testSupabaseConnection(){var url=document.getElementById('supabaseUrl').value.trim(),key=document.getElementById('supabaseKey').value.trim(),table=document.getElementById('supabaseTable').value.trim()||'aftersales_projects';if(!url||!key)return;document.getElementById('supabaseStatus').innerHTML='<span style="color:#f59e0b;">⏳测试中...</span>';fetch(url+'/rest/v1/'+table+'?limit=1',{headers:{apikey:key,Authorization:'Bearer '+key}}).then(function(r){if(r.ok){document.getElementById('supabaseStatus').innerHTML='<span style="color:#10b981;">✅连接成功！</span>';showToast('连接成功','success');}else{return r.text().then(function(t){throw new Error(t);});}}).catch(function(e){document.getElementById('supabaseStatus').innerHTML='<span style="color:#ef4444;">❌失败:'+e.message+'</span>';});}
+    function saveSupabaseConfig(){var url=document.getElementById('supabaseUrl').value.trim(),key=document.getElementById('supabaseKey').value.trim(),table=document.getElementById('supabaseTable').value.trim()||'aftersales_projects';if(!url||!key)return;supabaseConfig={url:url,key:key,table:table,tableProfiles:'store_profiles'};localStorage.setItem('supabase_config',JSON.stringify(supabaseConfig));document.getElementById('supabaseStatus').innerHTML='<span style="color:#10b981;">✅已保存</span>';initSupabase();showToast('配置已保存','success');}
+
+    function setupEvents(){
+      document.getElementById('listContainer')?.addEventListener('click', function(e) {
+        var t = e.target;
+        var gh = t.closest('.group-header');
+        if (gh) {
+          var k = gh.getAttribute('data-key');
+          if (k) { collapsedGroups[k] = !collapsedGroups[k]; renderProjectList(); }
+          return;
+        }
+        var pi = t.closest('.project-item');
+        if (pi) {
+          var id = pi.getAttribute('data-id');
+          if (id) {
+            selectedProjectId = id;
+            projectViewMode = 'steps';
+            renderAll();
+            if (window.innerWidth <= 768) closeMobileSidebar();
+          }
+          return;
+        }
+        var db = t.closest('.del-btn');
+        if (db) {
+          e.stopPropagation();
+          var did = db.getAttribute('data-del');
+          if (did && confirm('确定删除此工单？')) {
+            projects = projects.filter(function(p) { return p.id !== did; });
+            if (selectedProjectId === did) selectedProjectId = null;
+            saveData().then(function() {
+              renderAll();
+              if (supabaseClient) {
+                supabaseClient.from(supabaseConfig.table).delete().eq('id', did).then(function() {
+                  uploadToCloud();
+                });
+              }
+              showToast('已删除', 'success');
+            });
+          }
+          return;
+        }
+      });
+
+      document.getElementById('contentArea')?.addEventListener('click',function(e){var t=e.target;var or=t.closest('.overview-row');if(or){var id=or.getAttribute('data-id');if(id){selectedProjectId=id;projectViewMode='steps';renderAll();}return;}if(t.id==='toggleArrangeBtn')toggleStatus('isArranged');if(t.id==='toggleCompleteBtn')toggleStatus('isCompleted');if(t.id==='editProjectBtn')showASModal(selectedProjectId);if(t.id==='dupProjectBtn')duplicateProject(selectedProjectId);});
+      document.getElementById('cancelASBtn')?.addEventListener('click',closeASModal);document.getElementById('saveASBtn')?.addEventListener('click',createASProject);
+      document.getElementById('cancelImportBtn')?.addEventListener('click',closeImportModal);document.getElementById('confirmImportBtn')?.addEventListener('click',confirmImport);
+      document.getElementById('cancelBackupBtn')?.addEventListener('click',closeBackupModal);document.getElementById('cancelStatsBtn')?.addEventListener('click',closeStatsModal);
+      document.getElementById('cancelSupabaseBtn')?.addEventListener('click',closeSupabaseConfig);document.getElementById('testConnectionBtn')?.addEventListener('click',testSupabaseConnection);document.getElementById('saveSupabaseBtn')?.addEventListener('click',saveSupabaseConfig);
+      document.getElementById('syncNowBtn')?.addEventListener('click',manualSync);
+      document.getElementById('dashboardBtn')?.addEventListener('click',function(){projectViewMode='dashboard';selectedProjectId=null;renderAll();});
+      document.getElementById('overviewBtn')?.addEventListener('click',function(){projectViewMode='overview';selectedProjectId=null;renderAll();});
+      document.getElementById('statsBtn')?.addEventListener('click',showStatsModal);document.getElementById('backupBtn')?.addEventListener('click',showBackupModal);
+      document.getElementById('reminderToggle')?.addEventListener('click',toggleReminder);
+      document.getElementById('exportCsvBtn')?.addEventListener('click',exportToCSV);document.getElementById('exportJsonBtn')?.addEventListener('click',exportToJSON);document.getElementById('exportExcelBtn')?.addEventListener('click',exportToExcel);
+      document.getElementById('themeToggle')?.addEventListener('click',toggleTheme);
+      document.getElementById('newProjectBtn')?.addEventListener('click',function(){showASModal();});document.getElementById('batchImportBtn')?.addEventListener('click',showImportModal);
+      document.getElementById('goHomeBtn')?.addEventListener('click',goHome);
+      document.getElementById('searchClearBtn')?.addEventListener('click',function(){document.getElementById('searchInput').value='';renderProjectList();});
+      document.getElementById('dateResetBtn')?.addEventListener('click',function(){document.getElementById('filterStartDate').value='';document.getElementById('filterEndDate').value='';renderProjectList();});
+      document.getElementById('searchInput')?.addEventListener('input',function(){clearTimeout(searchDebounce);searchDebounce=setTimeout(renderProjectList,300);});
+      document.getElementById('filterStartDate')?.addEventListener('change',renderProjectList);document.getElementById('filterEndDate')?.addEventListener('change',renderProjectList);
+      document.getElementById('showCompletedCheck')?.addEventListener('change',function(){showCompleted=this.checked;renderAll();});
+      document.getElementById('csvFileInput')?.addEventListener('change',function(e){var file=e.target.files[0];if(file)handleFileUpload(file);});
+      document.getElementById('pasteData')?.addEventListener('input',function(){processImportData(parseCSV(this.value));});
+      document.getElementById('downloadBackupBtn')?.addEventListener('click',downloadBackup);document.getElementById('performStatsBtn')?.addEventListener('click',performStats);
+      document.getElementById('restoreFileInput')?.addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;if(!confirm('⚠️将覆盖所有数据')){this.value='';return;}var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);if(Array.isArray(d)){projects=d;saveData().then(function(){selectedProjectId=null;renderAll();closeBackupModal();showToast('✅恢复'+projects.length+'条','success');});}else showToast('格式错误','error');}catch(ex){showToast('解析失败','error');}};r.readAsText(f);this.value='';});
+      document.getElementById('storeListForEdit')?.addEventListener('click',function(e){var item=e.target.closest('.store-list-item');if(item){var sid=item.getAttribute('data-sid');if(sid)editStoreProfile(sid);}var rb=e.target.closest('[data-rename]');if(rb){e.stopPropagation();showRenameModal(rb.getAttribute('data-rename'));}});
+      document.getElementById('addNewStoreBtn')?.addEventListener('click',function(){var sid=prompt('输入新店号：');if(sid&&sid.trim()){storeProfiles[sid.trim()]={storeId:sid.trim(),name:sid.trim(),categories:[],clientId:'default',updatedAt:now()};saveStoreProfiles();renderStoreList();editStoreProfile(sid.trim());}});
+      document.getElementById('closeStoreMgrBtn')?.addEventListener('click',closeStoreManager);document.getElementById('cancelRenameBtn')?.addEventListener('click',closeRenameModal);document.getElementById('confirmRenameBtn')?.addEventListener('click',confirmRename);
+      document.getElementById('asStoreId')?.addEventListener('input',function(){var sid=this.value.trim();if(storeProfiles[sid]){document.getElementById('asName').value=storeProfiles[sid].name||sid;loadAssetCategories(sid);}else{document.getElementById('asName').value='';loadAssetCategories('');}});
+      document.getElementById('asAssetCategory')?.addEventListener('change',function(){selectedAssetCategory=this.value;if(this.value&&this.value!=='__other__')loadAssetBrands(this.value,document.getElementById('asStoreId').value.trim());else document.getElementById('asAssetBrand').innerHTML='<option value="">手动输入</option>';});
+      document.getElementById('asAssetBrand')?.addEventListener('change',function(){selectedAssetBrand=this.value;});
+      document.getElementById('asAssetResponsible')?.addEventListener('change',function(){if(this.value.trim())document.getElementById('asPerson').value=this.value.trim();});
+      document.getElementById('clientMgrBtn')?.addEventListener('click',showClientManager);document.getElementById('closeClientMgrBtn')?.addEventListener('click',closeClientManager);document.getElementById('addClientBtn')?.addEventListener('click',addClient);
+      document.getElementById('clientListPanel')?.addEventListener('click',function(e){var del=e.target.closest('[data-delcid]');if(del){var cid=del.getAttribute('data-delcid');if(cid==='default'){showToast('不能删除默认客户','warning');return;}delete clientProfiles[cid];saveClientProfiles();renderClientList();}});
+      document.querySelectorAll('.modal').forEach(function(m){m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('active');});});
+      document.getElementById('mobileMenuBtn')?.addEventListener('click',toggleMobileSidebar);document.getElementById('sidebarOverlay')?.addEventListener('click',closeMobileSidebar);
+      document.getElementById('enterWorkBtn')?.addEventListener('click',enterSystem);document.getElementById('quickImportBtn')?.addEventListener('click',showImportModal);document.getElementById('storeMgrBtn')?.addEventListener('click',showStoreManager);document.getElementById('cloudConfigBtn')?.addEventListener('click',showSupabaseConfig);
+    }
+
+    document.addEventListener('keydown',function(e){if(e.ctrlKey&&e.key.toLowerCase()==='n'){e.preventDefault();showASModal();}if(e.key==='Escape'){closeASModal();closeImportModal();closeBackupModal();closeStatsModal();closeStoreManager();closeRenameModal();closeClientManager();closeSupabaseConfig();}});
+
+    // 注册 Service Worker 以实现离线缓存和真正的PWA体验
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register("data:application/javascript," + encodeURIComponent(
+          "self.addEventListener('install',e=>{e.waitUntil(caches.open('c1-v1').then(c=>c.addAll(['/'])));});" +
+          "self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});"
+        )).catch(function(err) {
+          console.log('ServiceWorker registration failed: ', err);
+        });
+      });
+    }
+
+    function initApp(){
+      initCategorySelect();setupEvents();
+      loadData().then(function(){
+        projects.forEach(function(p){getStoreProfile(p.storeId);});saveStoreProfiles();
+        renderAll();
+        if(supabaseConfig.url&&supabaseConfig.key){
+          if(initSupabase()){syncFromCloud().then(function(){renderAll();});}
+        }
+        if('Notification' in window&&Notification.permission==='granted'){notificationGranted=true;document.getElementById('reminderToggle')?.classList.add('active');}
+      });
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initApp);else initApp();
+    setInterval(function(){if(projects.length)saveData().catch(function(){});},30000);
+  })();
+</script>
+</body>
+</html>
